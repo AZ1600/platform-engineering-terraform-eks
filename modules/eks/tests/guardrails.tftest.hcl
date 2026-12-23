@@ -172,6 +172,56 @@ run "reject_negative_minimum_nodes" {
   ]
 }
 
+run "reject_fractional_node_min_size" {
+  command = plan
+
+  variables {
+    node_min_size = 1.5
+  }
+
+  expect_failures = [var.node_min_size]
+}
+
+run "reject_fractional_node_desired_size" {
+  command = plan
+
+  variables {
+    node_desired_size = 2.5
+  }
+
+  expect_failures = [var.node_desired_size]
+}
+
+run "reject_fractional_node_max_size" {
+  command = plan
+
+  variables {
+    node_max_size = 3.5
+  }
+
+  expect_failures = [var.node_max_size]
+}
+
+run "accept_scale_to_zero" {
+  command = plan
+
+  variables {
+    node_min_size     = 0
+    node_desired_size = 0
+    node_max_size     = 1
+  }
+}
+
+run "accept_fixed_node_count" {
+  command = plan
+
+  variables {
+    node_min_size     = 2
+    node_desired_size = 2
+    node_max_size     = 2
+  }
+}
+
 run "reject_empty_instance_types" {
   command = plan
 
