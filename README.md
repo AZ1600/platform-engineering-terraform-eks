@@ -445,9 +445,12 @@ This moves important safety checks closer to the module boundary.
 
 # EKS Guardrails
 
+The EKS module checks subnet inputs even when called independently of the network module. Distinct IDs alone cannot establish zone placement. See the [EKS recovery exercise](docs/eks-recovery.md) for the checks needed before a live deployment.
+
 The EKS module rejects:
 
 ```text
+Fewer than two subnet IDs, duplicates, nulls, blank or whitespace-padded entries
 Both private and public EKS API endpoints disabled
 Public EKS API access without restricted CIDRs
 Malformed public API CIDR allow-list entries
@@ -513,6 +516,7 @@ Run `terraform -chdir=modules/eks test` from the repository root to check the cu
 
 The EKS suite verifies:
 
+- at least two distinct subnet IDs with no blank, null or padded entries
 - public endpoint requires restricted CIDRs
 - unrestricted IPv4 access is rejected
 - unrestricted IPv6 access is rejected
@@ -1049,7 +1053,7 @@ terraform test
 Expected:
 
 ```text
-Success! 17 passed, 0 failed.
+Success! 24 passed, 0 failed.
 ```
 
 ---
@@ -1328,7 +1332,7 @@ Managed Node Security               COMPLETE
 
 Terraform Input Guardrails          COMPLETE
 Native Terraform Tests              COMPLETE
-EKS Tests                           17 DEFINED
+EKS Tests                           24 DEFINED
 Network Tests                       7 PASSING
 
 Terraform CI                        COMPLETE
