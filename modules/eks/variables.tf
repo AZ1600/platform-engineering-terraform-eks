@@ -38,6 +38,11 @@ variable "node_desired_size" {
   type        = number
 
   validation {
+    condition     = var.node_desired_size % 1 == 0
+    error_message = "node_desired_size must be a whole number of worker nodes."
+  }
+
+  validation {
     condition = (
       var.node_min_size <= var.node_desired_size &&
       var.node_desired_size <= var.node_max_size
@@ -52,6 +57,11 @@ variable "node_min_size" {
   type        = number
 
   validation {
+    condition     = var.node_min_size % 1 == 0
+    error_message = "node_min_size must be a whole number of worker nodes."
+  }
+
+  validation {
     condition     = var.node_min_size >= 0
     error_message = "EKS node minimum size cannot be negative."
   }
@@ -60,6 +70,11 @@ variable "node_min_size" {
 variable "node_max_size" {
   description = "Maximum number of worker nodes"
   type        = number
+
+  validation {
+    condition     = var.node_max_size % 1 == 0
+    error_message = "node_max_size must be a whole number of worker nodes."
+  }
 
   validation {
     condition     = var.node_max_size >= 1

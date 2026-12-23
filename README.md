@@ -454,6 +454,7 @@ Malformed public API CIDR allow-list entries
 Unrestricted /0 public API exposure (including noncanonical ranges)
 Desired node count below minimum
 Desired node count above maximum
+Fractional minimum, desired or maximum node counts
 Negative minimum node count
 Empty node instance type list
 Invalid EKS control plane log types
@@ -508,17 +509,16 @@ and module overrides so they can validate module contracts without calling real 
 
 # EKS Test Suite
 
-Current result:
-
-```text
-Success! 8 passed, 0 failed.
-```
+Run `terraform -chdir=modules/eks test` from the repository root to check the current suite.
 
 The EKS suite verifies:
 
 - public endpoint requires restricted CIDRs
 - unrestricted IPv4 access is rejected
 - unrestricted IPv6 access is rejected
+- minimum, desired and maximum counts must be whole numbers
+- zero desired nodes are allowed when the minimum is zero
+- fixed-size groups can use equal minimum, desired and maximum counts
 - desired node count cannot fall below minimum
 - desired node count cannot exceed maximum
 - negative minimum node count is rejected
@@ -1049,7 +1049,7 @@ terraform test
 Expected:
 
 ```text
-Success! 8 passed, 0 failed.
+Success! 17 passed, 0 failed.
 ```
 
 ---
@@ -1240,7 +1240,7 @@ Terraform validation                    ✓
 Native terraform tests                  ✓
 EKS guardrail tests                     ✓
 Network guardrail tests                 ✓
-15 module tests passing                 ✓
+Module tests configured                 ✓
 
 TFLint                                  ✓
 AWS TFLint ruleset                      ✓
@@ -1328,7 +1328,7 @@ Managed Node Security               COMPLETE
 
 Terraform Input Guardrails          COMPLETE
 Native Terraform Tests              COMPLETE
-EKS Tests                           8 PASSING
+EKS Tests                           17 DEFINED
 Network Tests                       7 PASSING
 
 Terraform CI                        COMPLETE
