@@ -43,6 +43,13 @@ variable "node_instance_types" {
     condition     = length(var.node_instance_types) > 0
     error_message = "At least one EKS node instance type must be supplied."
   }
+
+  validation {
+    condition = var.node_cost_policy == null ? true : try(alltrue([
+      for id in var.node_instance_types : contains(var.node_cost_policy.allowed_instance_types, id)
+    ]), false)
+    error_message = "Every worker instance type must be allowed by the environment cost policy."
+  }
 }
 
 variable "node_desired_size" {
@@ -92,11 +99,25 @@ variable "node_max_size" {
     condition     = var.node_max_size >= 1
     error_message = "EKS node maximum size must be at least 1."
   }
+
+  validation {
+    condition     = var.node_cost_policy == null ? true : try(var.node_max_size <= var.node_cost_policy.max_nodes, false)
+    error_message = "Maximum worker count exceeds the environment cost policy."
+  }
 }
 
 variable "tags" {
   description = "Tags applied to EKS resources"
   type        = map(string)
+
+  validation {
+    condition = var.node_cost_policy == null ? true : try((
+      trimspace(var.tags["Project"]) != "" &&
+      trimspace(var.tags["Environment"]) != "" &&
+      var.tags["Environment"] == var.environment
+    ), false)
+    error_message = "Supply a non-empty Project tag and an Environment tag matching the deployment environment."
+  }
 }
 
 variable "cluster_endpoint_private_access" {
@@ -159,6 +180,11 @@ variable "node_disk_size" {
     condition     = var.node_disk_size >= 20
     error_message = "EKS node disk size must be at least 20 GiB."
   }
+
+  validation {
+    condition     = var.node_cost_policy == null ? true : try(var.node_disk_size <= var.node_cost_policy.max_disk_gib, false)
+    error_message = "Worker root disk exceeds the environment cost policy."
+  }
 }
 
 variable "cluster_enabled_log_types" {
@@ -189,5 +215,28 @@ variable "cluster_enabled_log_types" {
     ])
 
     error_message = "EKS control plane log types must be valid Amazon EKS log types."
+  }
+}
+
+variable "node_cost_policy" {
+  description = "Optional worker limits and allocation tag checks for the calling environment."
+  type = object({
+    max_nodes              = number
+    max_disk_gib           = number
+    allowed_instance_types = set(string)
+  })
+  default = null
+
+  validation {
+    condition = var.node_cost_policy == null ? true : try(
+      var.node_cost_policy.max_nodes >= 1 &&
+      var.node_cost_policy.max_nodes % 1 == 0 &&
+      var.node_cost_policy.max_disk_gib >= 20 &&
+      var.node_cost_policy.max_disk_gib % 1 == 0 &&
+      length(var.node_cost_policy.allowed_instance_types) > 0 &&
+      alltrue([for id in var.node_cost_policy.allowed_instance_types : trimspace(id) != ""]),
+      false
+    )
+    error_message = "Supply whole-number limits of at least one node and 20 GiB, and a non-empty list of instance types."
   }
 }
