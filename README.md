@@ -445,6 +445,14 @@ This moves important safety checks closer to the module boundary.
 
 # EKS Guardrails
 
+## Worker cost policy
+
+The dev root module sets a ceiling of three workers and 30 GiB of root disk per worker. Every requested instance type must be `t3.medium`. The Project tag must be non-empty and Environment must match the deployment. Review changes to `node_cost_policy` in `environments/dev/main.tf` separately from sizing requests in `terraform.tfvars`. Other module callers can omit the policy.
+
+These input checks do not enforce a monetary budget or account for other resources such as the EKS control plane or NAT gateway. The mocked tests exercise the module with a sample policy and do not query AWS billing.
+
+## Input validation
+
 The EKS module checks subnet inputs even when called independently of the network module. Distinct IDs alone cannot establish zone placement. See the [EKS recovery exercise](docs/eks-recovery.md) for the checks needed before a live deployment.
 
 The EKS module rejects:
@@ -497,6 +505,7 @@ Tests are stored in:
 
 ```text
 modules/eks/tests/guardrails.tftest.hcl
+modules/eks/tests/node_cost_policy.tftest.hcl
 modules/network/tests/guardrails.tftest.hcl
 ```
 
@@ -1053,7 +1062,7 @@ terraform test
 Expected:
 
 ```text
-Success! 24 passed, 0 failed.
+Success! 32 passed, 0 failed.
 ```
 
 ---
@@ -1332,7 +1341,7 @@ Managed Node Security               COMPLETE
 
 Terraform Input Guardrails          COMPLETE
 Native Terraform Tests              COMPLETE
-EKS Tests                           24 DEFINED
+EKS Tests                           32 DEFINED
 Network Tests                       7 PASSING
 
 Terraform CI                        COMPLETE

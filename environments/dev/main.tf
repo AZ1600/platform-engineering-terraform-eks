@@ -29,6 +29,12 @@ module "eks" {
   enable_cluster_creator_admin_permissions = var.enable_cluster_creator_admin_permissions
   cluster_admin_principal_arn              = var.cluster_admin_principal_arn
 
+  node_cost_policy = {
+    max_nodes              = 3
+    max_disk_gib           = 30
+    allowed_instance_types = ["t3.medium"]
+  }
+
   node_instance_types = var.node_instance_types
   node_desired_size   = var.node_desired_size
   node_min_size       = var.node_min_size
