@@ -16,6 +16,18 @@ variable "vpc_id" {
 variable "subnet_ids" {
   description = "Subnet IDs used by the EKS cluster"
   type        = list(string)
+  nullable    = false
+
+  validation {
+    condition = (
+      length(var.subnet_ids) >= 2 &&
+      length(distinct(var.subnet_ids)) == length(var.subnet_ids) &&
+      alltrue([
+        for id in var.subnet_ids : try(trimspace(id) != "" && id == trimspace(id), false)
+      ])
+    )
+    error_message = "Provide at least two distinct subnet IDs. Entries cannot be null, blank, repeated or padded with whitespace."
+  }
 }
 
 variable "environment" {

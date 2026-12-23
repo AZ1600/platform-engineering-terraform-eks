@@ -36,6 +36,74 @@ variables {
   }
 }
 
+run "reject_empty_subnets" {
+  command = plan
+
+  variables {
+    subnet_ids = []
+  }
+
+  expect_failures = [var.subnet_ids]
+}
+
+run "reject_single_subnet" {
+  command = plan
+
+  variables {
+    subnet_ids = ["subnet-0123456789abcdef0"]
+  }
+
+  expect_failures = [var.subnet_ids]
+}
+
+run "reject_duplicate_subnets" {
+  command = plan
+
+  variables {
+    subnet_ids = ["subnet-0123456789abcdef0", "subnet-0123456789abcdef1", "subnet-0123456789abcdef0"]
+  }
+
+  expect_failures = [var.subnet_ids]
+}
+
+run "reject_blank_subnet" {
+  command = plan
+
+  variables {
+    subnet_ids = ["subnet-0123456789abcdef0", "  "]
+  }
+
+  expect_failures = [var.subnet_ids]
+}
+
+run "reject_null_subnet" {
+  command = plan
+
+  variables {
+    subnet_ids = ["subnet-0123456789abcdef0", null]
+  }
+
+  expect_failures = [var.subnet_ids]
+}
+
+run "reject_padded_subnet" {
+  command = plan
+
+  variables {
+    subnet_ids = ["subnet-0123456789abcdef0", " subnet-0123456789abcdef1"]
+  }
+
+  expect_failures = [var.subnet_ids]
+}
+
+run "accept_three_distinct_subnets" {
+  command = plan
+
+  variables {
+    subnet_ids = ["subnet-0123456789abcdef0", "subnet-0123456789abcdef1", "subnet-0123456789abcdef2"]
+  }
+}
+
 run "reject_all_eks_api_endpoints_disabled" {
   command = plan
 
