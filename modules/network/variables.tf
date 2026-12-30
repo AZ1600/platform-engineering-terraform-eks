@@ -81,6 +81,12 @@ variable "public_subnets" {
   }
 }
 
+variable "single_nat_gateway" {
+  description = "Share one NAT gateway across all zones. Set to false for one per zone, which costs more but keeps outbound access when a zone fails."
+  type        = bool
+  default     = true
+}
+
 variable "tags" {
   description = "Tags applied to network resources"
   type        = map(string)

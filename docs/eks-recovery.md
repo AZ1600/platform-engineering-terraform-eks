@@ -4,7 +4,7 @@ This tabletop exercise uses the dev configuration. No AWS credentials are needed
 
 ## What can fail together?
 
-The dev environment passes the network module's private subnet IDs into the EKS module. The network module checks the requested zones and subnet counts. The EKS module checks the ID list. Neither check confirms the deployed placement of workers or replicas. The single NAT gateway in `modules/network/main.tf` creates a shared outbound dependency.
+The dev environment passes the network module's private subnet IDs into the EKS module. The network module checks the requested zones and subnet counts. The EKS module checks the ID list. Neither check confirms the deployed placement of workers or replicas. Dev shares a single NAT gateway, which creates a shared outbound dependency. `environments/prod` creates one per zone to remove it.
 
 ## Rehearse locally
 

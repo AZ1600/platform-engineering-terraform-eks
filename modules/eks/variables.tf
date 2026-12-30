@@ -6,6 +6,15 @@ variable "cluster_name" {
 variable "cluster_version" {
   description = "Kubernetes version for Amazon EKS"
   type        = string
+
+  # 1.35 is the oldest version in EKS standard support as of December 2026.
+  validation {
+    condition = (
+      can(regex("^1\\.[0-9]+$", var.cluster_version)) &&
+      try(tonumber(split(".", var.cluster_version)[1]) >= 35, false)
+    )
+    error_message = "Use an EKS version in standard support, written as 1.35 or later."
+  }
 }
 
 variable "vpc_id" {
@@ -215,6 +224,17 @@ variable "cluster_enabled_log_types" {
     ])
 
     error_message = "EKS control plane log types must be valid Amazon EKS log types."
+  }
+}
+
+variable "cluster_log_retention_days" {
+  description = "Days to keep EKS control plane logs in CloudWatch"
+  type        = number
+  default     = 90
+
+  validation {
+    condition     = contains([30, 60, 90, 180, 365, 400, 731], var.cluster_log_retention_days)
+    error_message = "Log retention must be 30, 60, 90, 180, 365, 400 or 731 days."
   }
 }
 

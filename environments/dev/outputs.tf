@@ -10,7 +10,7 @@ output "cluster_name" {
 
 output "cluster_version" {
   description = "Kubernetes version configured for Amazon EKS"
-  value       = var.cluster_version
+  value       = module.eks.cluster_version
 }
 
 output "cluster_endpoint" {
@@ -21,6 +21,11 @@ output "cluster_endpoint" {
 output "vpc_id" {
   description = "VPC ID used by the platform"
   value       = module.network.vpc_id
+}
+
+output "nat_gateway_count" {
+  description = "Number of NAT gateways in the environment"
+  value       = module.network.nat_gateway_count
 }
 
 output "private_subnet_ids" {

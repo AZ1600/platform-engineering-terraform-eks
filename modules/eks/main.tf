@@ -5,11 +5,17 @@ module "eks" {
   cluster_name    = var.cluster_name
   cluster_version = var.cluster_version
 
+  # Upgrade when standard support ends instead of paying extended support charges.
+  cluster_upgrade_policy = {
+    support_type = "STANDARD"
+  }
+
   cluster_endpoint_private_access      = var.cluster_endpoint_private_access
   cluster_endpoint_public_access       = var.cluster_endpoint_public_access
   cluster_endpoint_public_access_cidrs = var.cluster_endpoint_public_access_cidrs
 
-  cluster_enabled_log_types = var.cluster_enabled_log_types
+  cluster_enabled_log_types              = var.cluster_enabled_log_types
+  cloudwatch_log_group_retention_in_days = var.cluster_log_retention_days
 
   cluster_encryption_config = {
     resources = ["secrets"]
@@ -42,6 +48,8 @@ module "eks" {
       min_size     = var.node_min_size
       max_size     = var.node_max_size
 
+      # EKS publishes no Amazon Linux 2 images for Kubernetes 1.33 or later.
+      ami_type       = "AL2023_x86_64_STANDARD"
       instance_types = var.node_instance_types
 
       block_device_mappings = {

@@ -4,7 +4,7 @@ environment = "dev"
 project_name = "platform-engineering"
 
 cluster_name    = "platform-engineering-dev"
-cluster_version = "1.31"
+cluster_version = "1.36"
 
 vpc_cidr = "10.0.0.0/16"
 
