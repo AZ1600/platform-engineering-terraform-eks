@@ -124,7 +124,18 @@ flowchart TB
 │   └── troubleshooting.md
 │
 ├── environments/
-│   └── dev/
+│   ├── dev/
+│   │   ├── .terraform.lock.hcl
+│   │   ├── backend.tf
+│   │   ├── locals.tf
+│   │   ├── main.tf
+│   │   ├── outputs.tf
+│   │   ├── provider.tf
+│   │   ├── terraform.tfvars
+│   │   ├── variables.tf
+│   │   └── tests/
+│   │       └── environment.tftest.hcl
+│   └── prod/
 │       ├── .terraform.lock.hcl
 │       ├── backend.tf
 │       ├── locals.tf
@@ -132,7 +143,9 @@ flowchart TB
 │       ├── outputs.tf
 │       ├── provider.tf
 │       ├── terraform.tfvars
-│       └── variables.tf
+│       ├── variables.tf
+│       └── tests/
+│           └── environment.tftest.hcl
 │
 ├── modules/
 │   ├── eks/
@@ -141,7 +154,8 @@ flowchart TB
 │   │   ├── variables.tf
 │   │   ├── versions.tf
 │   │   └── tests/
-│   │       └── guardrails.tftest.hcl
+│   │       ├── guardrails.tftest.hcl
+│   │       └── node_cost_policy.tftest.hcl
 │   │
 │   └── network/
 │       ├── main.tf
@@ -187,6 +201,7 @@ Environment-specific configuration is maintained under:
 
 ```text
 environments/dev
+environments/prod
 ```
 
 ---
@@ -194,6 +209,24 @@ environments/dev
 # Network Architecture
 
 The network module uses the community VPC module and creates a multi-AZ VPC.
+
+## Dev and prod compared
+
+Both environments use the same modules. Only their inputs differ.
+
+| Setting | `environments/dev` | `environments/prod` |
+| --- | --- | --- |
+| Purpose | Short-lived testing at low cost | Keeps running when one zone fails |
+| Availability zones | 2 | 3 |
+| NAT gateways | 1, shared | 3, one per zone |
+| Workers | 2 to 3 `t3.medium` | 3 to 6 `m6i.large` |
+| Worker disk | 30 GiB | 50 GiB |
+| Control plane logs kept | 90 days | 365 days |
+| Cluster administrator | Whoever creates the cluster | A named IAM role, required as an input |
+| VPC range | `10.0.0.0/16` | `10.1.0.0/16` |
+| State key | `eks/dev/terraform.tfstate` | `eks/prod/terraform.tfstate` |
+
+Prod is validated with mocked plans only. It has not been deployed, and it costs considerably more to run than dev.
 
 The dev environment currently uses:
 
@@ -238,6 +271,18 @@ If public endpoint access is enabled, the module requires restricted CIDRs and r
 0.0.0.0/0
 ::/0
 ```
+
+---
+
+# Kubernetes Version Policy
+
+Both environments use Kubernetes 1.36, which is in EKS standard support until [2 August 2027](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html).
+
+- The EKS module rejects versions older than 1.35, the oldest in standard support as of December 2026. Raise this floor as versions age.
+- `support_type = "STANDARD"` makes AWS upgrade the control plane when standard support ends, instead of charging for extended support. Upgrade on your own schedule before that date.
+- Workers use Amazon Linux 2023, because EKS publishes no Amazon Linux 2 images for Kubernetes 1.33 or later.
+
+The earlier live deployment shown below ran an older Kubernetes version. The 1.36 configuration has not been deployed yet.
 
 ---
 
@@ -357,6 +402,7 @@ State paths include:
 ```text
 bootstrap/terraform.tfstate
 eks/dev/terraform.tfstate
+eks/prod/terraform.tfstate
 ```
 
 The dev backend uses:
@@ -405,6 +451,7 @@ Terraform root configurations commit dependency lock files:
 ```text
 bootstrap/.terraform.lock.hcl
 environments/dev/.terraform.lock.hcl
+environments/prod/.terraform.lock.hcl
 ```
 
 These capture provider versions and integrity hashes.
@@ -447,7 +494,7 @@ This moves important safety checks closer to the module boundary.
 
 ## Worker cost policy
 
-The dev root module sets a ceiling of three workers and 30 GiB of root disk per worker. Every requested instance type must be `t3.medium`. The Project tag must be non-empty and Environment must match the deployment. Review changes to `node_cost_policy` in `environments/dev/main.tf` separately from sizing requests in `terraform.tfvars`. Other module callers can omit the policy.
+Dev allows at most three `t3.medium` workers with 30 GiB disks. Prod allows at most six `m6i.large` workers with 50 GiB disks. The Project tag must be non-empty and Environment must match the deployment. Review changes to `node_cost_policy` in each `main.tf` separately from sizing requests in `terraform.tfvars`. Other module callers can omit the policy.
 
 These input checks do not enforce a monetary budget or account for other resources such as the EKS control plane or NAT gateway. The mocked tests exercise the module with a sample policy and do not query AWS billing.
 
@@ -469,6 +516,8 @@ Fractional minimum, desired or maximum node counts
 Negative minimum node count
 Empty node instance type list
 Invalid EKS control plane log types
+Kubernetes versions outside EKS standard support
+Unsupported log retention periods
 ```
 
 It also validates worker disk sizing.
@@ -507,7 +556,11 @@ Tests are stored in:
 modules/eks/tests/guardrails.tftest.hcl
 modules/eks/tests/node_cost_policy.tftest.hcl
 modules/network/tests/guardrails.tftest.hcl
+environments/dev/tests/environment.tftest.hcl
+environments/prod/tests/environment.tftest.hcl
 ```
+
+The environment tests plan the committed `terraform.tfvars` with the real modules and a mocked AWS. They check the NAT gateway count, private API access and the Kubernetes version that reaches EKS.
 
 The tests use:
 
@@ -515,7 +568,7 @@ The tests use:
 mock_provider "aws" {}
 ```
 
-and module overrides so they can validate module contracts without calling real AWS APIs.
+and, for the module suites, overrides so they can validate module contracts without calling real AWS APIs.
 
 ---
 
@@ -590,8 +643,9 @@ It performs:
 Terraform formatting
 Bootstrap initialization
 Bootstrap validation
-Dev environment initialization
-Dev environment validation
+Dev and prod initialization
+Dev and prod validation
+Dev and prod mocked plans
 EKS module tests
 Network module tests
 ```
@@ -1039,14 +1093,17 @@ terraform validate
 
 ---
 
-# Validate Dev Environment
+# Validate an Environment
 
 ```bash
-cd environments/dev
+cd environments/dev   # or environments/prod
 
 terraform init -backend=false
 terraform validate
+terraform test
 ```
+
+Expected: 1 test passes for dev and 3 for prod.
 
 ---
 
@@ -1062,7 +1119,7 @@ terraform test
 Expected:
 
 ```text
-Success! 32 passed, 0 failed.
+Success! 36 passed, 0 failed.
 ```
 
 ---

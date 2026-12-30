@@ -5,13 +5,14 @@ override_module {
 
   outputs = {
     cluster_name     = "platform-test"
+    cluster_version  = "1.36"
     cluster_endpoint = "https://example.invalid"
   }
 }
 
 variables {
   cluster_name    = "platform-test"
-  cluster_version = "1.31"
+  cluster_version = "1.36"
 
   vpc_id = "vpc-0123456789abcdef0"
 
@@ -316,4 +317,42 @@ run "reject_invalid_control_plane_log_type" {
   expect_failures = [
     var.cluster_enabled_log_types,
   ]
+}
+
+run "reject_unsupported_version" {
+  command = plan
+
+  variables {
+    cluster_version = "1.34"
+  }
+
+  expect_failures = [var.cluster_version]
+}
+
+run "reject_malformed_version" {
+  command = plan
+
+  variables {
+    cluster_version = "1.36.1"
+  }
+
+  expect_failures = [var.cluster_version]
+}
+
+run "accept_oldest_supported_version" {
+  command = plan
+
+  variables {
+    cluster_version = "1.35"
+  }
+}
+
+run "reject_unsupported_log_retention" {
+  command = plan
+
+  variables {
+    cluster_log_retention_days = 45
+  }
+
+  expect_failures = [var.cluster_log_retention_days]
 }

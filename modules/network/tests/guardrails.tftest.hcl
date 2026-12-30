@@ -4,7 +4,8 @@ override_module {
   target = module.vpc
 
   outputs = {
-    vpc_id = "vpc-0123456789abcdef0"
+    vpc_id    = "vpc-0123456789abcdef0"
+    natgw_ids = ["nat-0123456789abcdef0"]
 
     private_subnets = [
       "subnet-0123456789abcdef0",

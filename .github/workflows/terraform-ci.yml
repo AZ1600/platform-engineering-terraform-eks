@@ -73,13 +73,22 @@ jobs:
       - name: Validate bootstrap configuration
         run: terraform validate
 
-  dev-environment-validation:
-    name: Dev environment validation
+  environment-validation:
+    name: ${{ matrix.name }} environment validation
     runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Dev
+            directory: dev
+          - name: Prod
+            directory: prod
 
     defaults:
       run:
-        working-directory: environments/dev
+        working-directory: environments/${{ matrix.directory }}
 
     steps:
       - name: Checkout repository
@@ -93,8 +102,11 @@ jobs:
       - name: Initialize without backend
         run: terraform init -backend=false
 
-      - name: Validate dev environment
+      - name: Validate environment
         run: terraform validate
+
+      - name: Plan committed values against a mocked AWS
+        run: terraform test
 
   module-tests:
     name: Terraform module tests

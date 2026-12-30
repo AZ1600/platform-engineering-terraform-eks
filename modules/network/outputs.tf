@@ -8,6 +8,11 @@ output "private_subnet_ids" {
   value       = module.vpc.private_subnets
 }
 
+output "nat_gateway_count" {
+  description = "Number of NAT gateways created"
+  value       = length(module.vpc.natgw_ids)
+}
+
 output "public_subnet_ids" {
   description = "IDs of the public subnets"
   value       = module.vpc.public_subnets

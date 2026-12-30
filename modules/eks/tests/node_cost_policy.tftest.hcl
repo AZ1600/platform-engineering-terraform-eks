@@ -5,13 +5,14 @@ override_module {
 
   outputs = {
     cluster_name     = "platform-test"
+    cluster_version  = "1.36"
     cluster_endpoint = "https://example.invalid"
   }
 }
 
 variables {
   cluster_name    = "platform-test"
-  cluster_version = "1.31"
+  cluster_version = "1.36"
 
   vpc_id = "vpc-0123456789abcdef0"
 
